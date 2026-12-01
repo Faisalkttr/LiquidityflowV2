@@ -1,14 +1,12 @@
 """
-⚡ STRUCTURAL LIQUIDITY & SECTOR FLOW ENGINE — v3.0
-Rebuilt from: Ticker universe.xlsx (Sheet1)
+⚡ STRUCTURAL LIQUIDITY & SECTOR FLOW ENGINE — v3.1 (rectified build)
+Source of truth: Ticker universe.xlsx / Sheet1
 
-Design principle: ONE config block (SECTIONS) is the source of truth.
-All theme weights, ticker maps, holding weights and cluster definitions are
-DERIVED from it. Edit SECTIONS only — nothing else needs touching.
-
-Target allocation (sums to 100%):
+9 sections · 23 themes · 159 tickers · targets sum to 100%
     INFRA 13 | ENERGY & COMMODITY 17 | AI/SEMIS 9 | EM 7 | HEALTH 5
     BTC 24 | GOLD 10 | CASH 10 | ROBOTICS 5
+
+Edit the SECTIONS block only. Every weight, map and cluster is derived from it.
 """
 
 import time
@@ -29,28 +27,25 @@ logger = logging.getLogger("liquidity_dashboard")
 
 
 # =============================================================================
-# 1. PORTFOLIO CONFIG — SOURCE OF TRUTH (mirrors Ticker universe.xlsx)
+# 1. PORTFOLIO CONFIG — SOURCE OF TRUTH
 # =============================================================================
-# Schema:
-#   section : str          — pillar name
-#   target  : float        — pillar target % of total portfolio
-#   kind    : str          — "equity" | "hard_money" | "cash"
-#   layers  : list of dict — {theme, weight, tickers, note}
-#       tickers : list  -> equal weight within layer
-#                 dict  -> explicit weights (auto-normalised)
+# section : pillar name
+# target  : pillar % of total portfolio
+# kind    : "equity" | "hard_money" | "cash"
+# layers  : [{theme, weight, tickers, note}]
+#           tickers as list -> equal weight; as dict -> explicit weights
 #
-# Yahoo symbol normalisation applied vs. the raw sheet:
-#   ABBN->ABBN.SW | ADPORTS->ADPORTS.AD | FUWAY kept (5803.T fallback)
-#   GRID(Tantalus)->GRID.TO | ABB India->ABB.NS | Siemens India->SIEMENS.NS
-#   PI Industries->PIIND.NS | ARAMCO->2222.SR | ADCONGAS->ADNOCGAS.AB
-#   ACWA POWER->2082.SR | STC->7010.SR | Vale->VALE | FANUC->6954.T
-#   IFX-GY->IFX.DE | DSY-FP->DSY.PA | CHL->0941.HK | CEO->0883.HK (ADR delistings)
-#   Removed vs. old script (not in new sheet): RYN, CNR.TO, AI.PA, LNN, AEM,
-#   IMO, DINO, DTM, NTOIY, ADM, CTVA, AMKR, FANUY, LSCC, JBHT, HUBG
+# Yahoo normalisation vs. raw sheet:
+#   ABBN->ABBN.SW | ADPORTS->ADPORTS.AD | GRID(Tantalus)->GRID.TO
+#   ABB India->ABB.NS | Siemens India->SIEMENS.NS | PI Industries->PIIND.NS
+#   ARAMCO->2222.SR | ADCONGAS->ADNOCGAS.AB | ACWA POWER->2082.SR | STC->7010.SR
+#   Vale->VALE | FANUC->6954.T | Lasertec->6920.T | IFX-GY->IFX.DE | DSY-FP->DSY.PA
+#   CHL->0941.HK | CEO->0883.HK (delisted ADRs)
+# Dropped vs. old script (absent from new sheet): RYN, CNR.TO, AI.PA, LNN, AEM,
+#   IMO, DINO, DTM, NTOIY, ADM, CTVA, AMKR, FANUY, LSCC, JBHT, HUBG, 5801.T
 # =============================================================================
 
 SECTIONS = [
-    # ------------------------------------------------------------------ INFRA
     {
         "section": "INFRA",
         "target": 0.13,
@@ -89,7 +84,6 @@ SECTIONS = [
             },
         ],
     },
-    # ----------------------------------------------------- ENERGY & COMMODITY
     {
         "section": "ENERGY & COMMODITY",
         "target": 0.17,
@@ -118,7 +112,6 @@ SECTIONS = [
             },
         ],
     },
-    # --------------------------------------------------------------- AI/SEMIS
     {
         "section": "AI/SEMIS",
         "target": 0.09,
@@ -155,7 +148,6 @@ SECTIONS = [
             },
         ],
     },
-    # --------------------------------------------------------------------- EM
     {
         "section": "EM",
         "target": 0.07,
@@ -182,12 +174,10 @@ SECTIONS = [
                 "weight": 0.30,
                 "tickers": ["VALE", "TLK", "BABAF", "0941.HK", "CSUAY", "0883.HK",
                             "YPF", "INDO", "ISDE.L", "HIJP.L", "KAP.IL"],
-                "note": "Resource-rich EM + China value + LatAm energy. "
-                        "CHL/CEO ADRs delisted → HK primary lines used.",
+                "note": "Resource-rich EM + China value + LatAm energy.",
             },
         ],
     },
-    # ---------------------------------------------------------- HEALTH OVERLAY
     {
         "section": "HEALTH OVERLAY",
         "target": 0.05,
@@ -199,11 +189,10 @@ SECTIONS = [
                 "tickers": {"NVO": 0.30, "AZN": 0.20, "ISRG": 0.20,
                             "TMO": 0.15, "RHHBY": 0.15},
                 "note": "GLP-1 metabolic monopoly, oncology/rare disease, surgical "
-                        "robotics, life-science tools. Explicit 30/20/20/15/15 split.",
+                        "robotics, life-science tools. Explicit 30/20/20/15/15.",
             },
         ],
     },
-    # -------------------------------------------------------------------- BTC
     {
         "section": "BTC",
         "target": 0.24,
@@ -213,8 +202,7 @@ SECTIONS = [
                 "theme": "BTC — Core (Cold Wallet)",
                 "weight": 0.90,
                 "tickers": ["BTC-USD"],
-                "note": "Self-custody BTC is the asset. BTC-USD is a PRICE PROXY only "
-                        "— its equity-style RVOL is not comparable to equities.",
+                "note": "Self-custody BTC is the asset. BTC-USD is a PRICE PROXY only.",
             },
             {
                 "theme": "BTC — Satellites (MSTR / RIOT / IREN)",
@@ -225,7 +213,6 @@ SECTIONS = [
             },
         ],
     },
-    # ------------------------------------------------------------------- GOLD
     {
         "section": "GOLD",
         "target": 0.10,
@@ -235,12 +222,11 @@ SECTIONS = [
                 "theme": "GOLD — Physical",
                 "weight": 1.00,
                 "tickers": ["GLD"],
-                "note": "Monetary hedge, no counterparty. GLD is a PRICE PROXY for "
+                "note": "Monetary hedge, no counterparty. GLD is a price proxy for "
                         "physical bullion, not the holding itself.",
             },
         ],
     },
-    # ------------------------------------------------------------------- CASH
     {
         "section": "CASH",
         "target": 0.10,
@@ -254,7 +240,6 @@ SECTIONS = [
             },
         ],
     },
-    # --------------------------------------------------------------- ROBOTICS
     {
         "section": "ROBOTICS",
         "target": 0.05,
@@ -290,7 +275,6 @@ SECTIONS = [
     },
 ]
 
-# Friendly names for the order sheet / ledger.
 TICKER_NAMES = {
     "TPL": "Texas Pacific Land", "ADPORTS.AD": "Abu Dhabi Ports",
     "ICTEY": "Intl Container Terminal (ICTSI)", "CNI": "Canadian National Rail",
@@ -345,7 +329,7 @@ TICKER_NAMES = {
     "KAP.IL": "KAP (VERIFY VENUE)",
     "NVO": "Novo Nordisk", "AZN": "AstraZeneca", "ISRG": "Intuitive Surgical",
     "TMO": "Thermo Fisher", "RHHBY": "Roche",
-    "BTC-USD": "Bitcoin (cold wallet proxy)", "MSTR": "MicroStrategy / Strategy",
+    "BTC-USD": "Bitcoin (cold-wallet proxy)", "MSTR": "Strategy / MicroStrategy",
     "RIOT": "Riot Platforms", "IREN": "IREN Ltd", "GLD": "Gold (physical proxy)",
     "6954.T": "FANUC", "6268.T": "Nabtesco", "6594.T": "Nidec",
     "6273.T": "SMC Corp", "6383.T": "Daifuku",
@@ -357,7 +341,7 @@ TICKER_NAMES = {
     "TEL": "TE Connectivity",
 }
 
-# Same economic exposure, different venue. Tried IN ORDER when the primary fails.
+# Same economic exposure, alternate venue. Tried IN ORDER when primary fails.
 # Never maps between DIFFERENT companies.
 TICKER_FALLBACKS = {
     "ICTEY": ["ICTEF", "ICT.PS"],
@@ -374,40 +358,37 @@ TICKER_FALLBACKS = {
     "CSUAY": ["1088.HK"],
     "ADNOCGAS.AB": ["ADNOCGAS.AD"],
     "KAP.IL": ["KAP.L", "KSPI"],
-    "ISDE.L": ["ISDE.L"],
-    "HIJP.L": ["HIJP.L"],
     "6954.T": ["FANUY", "FANUF"],
     "OMRNY": ["6645.T"],
     "RNECY": ["6723.T"],
     "IFX.DE": ["IFNNY"],
     "DSY.PA": ["DASTY"],
     "GRID.TO": ["GRID.V"],
-    "P": [],  # unverified — see config notes
+    "CHL": ["0941.HK"],
+    "CEO": ["0883.HK"],
+    "P": [],
 }
 
 CONFIG_NOTES = [
-    "**`P` (Everpure)** — NYSE 'P' has no verified current listing matching this "
-    "thesis. Confirm the symbol/venue; it will appear in the failed-ticker panel "
-    "until resolved.",
-    "**`KAP.IL`** — `.IL` is not a standard Yahoo suffix. Kaspi.kz trades as "
-    "`KSPI` (Nasdaq) / `KAP.L` (LSE GDR). Fallbacks are wired in.",
-    "**`MRAM`** — ticker is Everspin Technologies, but your sheet's thesis text "
-    "says *Rambus* (`RMBS`). Kept `MRAM` as written; swap if you meant Rambus.",
-    "**`LYSCF`** — ticker is Lynas Rare Earths, but your thesis text says "
-    "*Lycopodium* (`LYL.AX`). Kept `LYSCF` as written.",
-    "**`CHL` / `CEO`** — delisted ADRs. Auto-substituted with `0941.HK` / `0883.HK`.",
-    "**`TEL`** in Robotics L4 is interpreted as **TE Connectivity** (matches the "
-    "'connectivity & instrumentation' thesis), not Tokyo Electron (`8035.T`, "
-    "already in AI/SEMIS L2).",
-    "**`GRID (Tantalus System)`** mapped to `GRID.TO` (Tantalus Systems, TSX), "
-    "not the First Trust smart-grid ETF.",
-    "**BTC Core / GOLD** are self-custody sleeves. `BTC-USD` and `GLD` are price "
-    "proxies for monitoring only — their volume stats are not equity-comparable.",
+    "**`P` (Everpure)** — no verified live listing matches this thesis. It will sit "
+    "in the failed-ticker panel until you confirm the symbol/venue.",
+    "**`KAP.IL`** — `.IL` is not a Yahoo suffix. Fallbacks try `KAP.L` then `KSPI`.",
+    "**`MRAM`** is Everspin, but your thesis text says *Rambus* (`RMBS`). Kept the "
+    "ticker as written.",
+    "**`LYSCF`** is Lynas Rare Earths, but your thesis text says *Lycopodium* "
+    "(`LYL.AX`). Kept the ticker as written.",
+    "**`CHL` / `CEO`** are delisted ADRs — substituted with `0941.HK` / `0883.HK`.",
+    "**`TEL`** in Robotics L4 = **TE Connectivity** (matches the connectivity/"
+    "instrumentation thesis), not Tokyo Electron (`8035.T`, already in AI/SEMIS L2).",
+    "**`GRID (Tantalus System)`** = `GRID.TO` (Tantalus Systems, TSX), not the "
+    "First Trust smart-grid ETF.",
+    "**BTC Core / GOLD** are self-custody sleeves; `BTC-USD` and `GLD` are monitoring "
+    "proxies whose volume stats are not equity-comparable.",
 ]
 
 
 # =============================================================================
-# 2. DERIVED STRUCTURES — do not hand-edit below this line
+# 2. DERIVED STRUCTURES — do not hand-edit
 # =============================================================================
 
 def _normalise_holdings(tickers):
@@ -423,13 +404,13 @@ def _normalise_holdings(tickers):
     return {k: v / total for k, v in w.items()}
 
 
-TICKER_MAP = {}          # theme -> [symbols]
-THEME_BASE_WEIGHTS = {}  # theme -> target % of total portfolio
-HOLDING_WEIGHTS = {}     # theme -> {symbol: weight within theme}
-THEME_SECTION = {}       # theme -> section
-THEME_KIND = {}          # theme -> equity | hard_money | cash
-THEME_NOTE = {}          # theme -> thesis text
-SECTION_TARGETS = {}     # section -> target
+TICKER_MAP = {}
+THEME_BASE_WEIGHTS = {}
+HOLDING_WEIGHTS = {}
+THEME_SECTION = {}
+THEME_KIND = {}
+THEME_NOTE = {}
+SECTION_TARGETS = {}
 
 for _sec in SECTIONS:
     SECTION_TARGETS[_sec["section"]] = _sec["target"]
@@ -450,18 +431,20 @@ CASH_THEMES = [t for t in ALL_THEMES if THEME_KIND[t] == "cash"]
 CASH_THEME = CASH_THEMES[0]
 
 HARD_MONEY_BASE = sum(THEME_BASE_WEIGHTS[t] for t in HARD_MONEY_THEMES)
-HARD_MONEY_SPLIT = {t: THEME_BASE_WEIGHTS[t] / HARD_MONEY_BASE
-                    for t in HARD_MONEY_THEMES}
+HARD_MONEY_SPLIT = {
+    t: THEME_BASE_WEIGHTS[t] / HARD_MONEY_BASE for t in HARD_MONEY_THEMES
+}
 
-# Non-equity sleeves get their own display block (24/7 BTC, ETF proxy for gold).
 SPECIAL_THEMES = HARD_MONEY_THEMES[:]
 CAP_EXEMPT_THEMES = ["BTC — Core (Cold Wallet)", "GOLD — Physical"] + CASH_THEMES
 
 AI_CLUSTER_OPTIONS = {
-    "AI/SEMIS only (narrow)": [t for t in ALL_THEMES
-                               if THEME_SECTION[t] == "AI/SEMIS"],
-    "AI/SEMIS + Robotics (default)": [t for t in ALL_THEMES
-                                      if THEME_SECTION[t] in ("AI/SEMIS", "ROBOTICS")],
+    "AI/SEMIS only (narrow)": [
+        t for t in ALL_THEMES if THEME_SECTION[t] == "AI/SEMIS"
+    ],
+    "AI/SEMIS + Robotics (default)": [
+        t for t in ALL_THEMES if THEME_SECTION[t] in ("AI/SEMIS", "ROBOTICS")
+    ],
     "Broad AI complex (+ INFRA L2/L4)": [
         t for t in ALL_THEMES
         if THEME_SECTION[t] in ("AI/SEMIS", "ROBOTICS")
@@ -485,9 +468,11 @@ DOWNLOAD_CHUNK_SIZE = 40
 DOWNLOAD_PAUSE_SEC = 0.6
 
 MARKET_SESSION_LABELS = {
-    "PRE": "Pre-Market", "PREPRE": "Pre-Market",
+    "PRE": "Pre-Market",
+    "PREPRE": "Pre-Market",
     "REGULAR": "Regular Hours",
-    "POST": "After Hours", "POSTPOST": "After Hours",
+    "POST": "After Hours",
+    "POSTPOST": "After Hours",
     "CLOSED": "Closed",
 }
 
@@ -495,14 +480,17 @@ MARKET_SESSION_LABELS = {
 def validate_config():
     """Returns (issues, summary_df). Surfaces drift between sheet and code."""
     issues = []
+
     total = sum(THEME_BASE_WEIGHTS.values())
     if abs(total - 1.0) > 1e-6:
         issues.append(f"Theme base weights sum to {total:.4%}, not 100%.")
 
     for sec in SECTIONS:
-        lw = sum(l["weight"] for l in sec["layers"])
+        lw = sum(layer["weight"] for layer in sec["layers"])
         if abs(lw - 1.0) > 1e-6:
-            issues.append(f"{sec['section']}: layer weights sum to {lw:.2%}, not 100%.")
+            issues.append(
+                f"{sec['section']}: layer weights sum to {lw:.2%}, not 100%."
+            )
 
     seen = {}
     for theme, tickers in TICKER_MAP.items():
@@ -516,14 +504,52 @@ def validate_config():
         if w and abs(sum(w.values()) - 1.0) > 1e-6:
             issues.append(f"{theme}: holding weights do not sum to 100%.")
 
-    summary = pd.DataFrame([
-        {"Section": s, "Target %": round(SECTION_TARGETS[s] * 100, 2),
-         "Themes": sum(1 t for t in ALL_THEMES if THEME_SECTION[t] == s),
-         "Tickers": sum(len(TICKER_MAP[t]) for t in ALL_THEMES
-                        if THEME_SECTION[t] == s)}
-        for s in SECTION_TARGETS
-    ])
-    return issues, summary
+    rows = []
+    for s in SECTION_TARGETS:
+        themes_in_sec = [t for t in ALL_THEMES if THEME_SECTION[t] == s]
+        rows.append({
+            "Section": s,
+            "Target %": round(SECTION_TARGETS[s] * 100, 2),
+            "Themes": len(themes_in_sec),
+            "Tickers": sum(len(TICKER_MAP[t]) for t in themes_in_sec),
+        })
+    return issues, pd.DataFrame(rows)
+
+
+def build_target_ledger():
+    rows = []
+    for theme in ALL_THEMES:
+        holdings = HOLDING_WEIGHTS[theme]
+        if holdings:
+            for sym, w in holdings.items():
+                rows.append({
+                    "Section": THEME_SECTION[theme],
+                    "Theme": theme,
+                    "Ticker": sym,
+                    "Name": TICKER_NAMES.get(sym, sym),
+                    "Theme Target %": round(THEME_BASE_WEIGHTS[theme] * 100, 3),
+                    "Weight in Theme %": round(w * 100, 2),
+                    "Portfolio Target %": round(
+                        THEME_BASE_WEIGHTS[theme] * w * 100, 3),
+                })
+        else:
+            rows.append({
+                "Section": THEME_SECTION[theme],
+                "Theme": theme,
+                "Ticker": "—",
+                "Name": "No listed security",
+                "Theme Target %": round(THEME_BASE_WEIGHTS[theme] * 100, 3),
+                "Weight in Theme %": 100.0,
+                "Portfolio Target %": round(THEME_BASE_WEIGHTS[theme] * 100, 3),
+            })
+    return pd.DataFrame(rows)
+
+
+def theme_for_ticker(ticker):
+    for theme, tickers in TICKER_MAP.items():
+        if ticker in tickers:
+            return theme
+    return "Other"
 
 
 # =============================================================================
@@ -549,18 +575,28 @@ DISCONTINUED_SERIES = {
 }
 
 GLOBAL_M2_SUBWEIGHTS = {"us_m2": 0.45, "ea_m3": 0.25, "cn_m2": 0.30}
+
 REGIME_WEIGHTS = {
-    "global_m2": 0.40, "fed_bs": 0.20, "ecb_bs": 0.10,
-    "cn_m2_standalone": 0.10, "credit_spread": 0.10, "dollar_index": 0.10,
+    "global_m2": 0.40,
+    "fed_bs": 0.20,
+    "ecb_bs": 0.10,
+    "cn_m2_standalone": 0.10,
+    "credit_spread": 0.10,
+    "dollar_index": 0.10,
 }
+
 ZSCORE_WINDOW_MONTHS = 36
 
 
 @st.cache_data(ttl=86400, show_spinner=False)
 def fetch_fred_series(series_id, api_key, start_date="2015-01-01"):
     url = "https://api.stlouisfed.org/fred/series/observations"
-    params = {"series_id": series_id, "api_key": api_key,
-              "file_type": "json", "observation_start": start_date}
+    params = {
+        "series_id": series_id,
+        "api_key": api_key,
+        "file_type": "json",
+        "observation_start": start_date,
+    }
     try:
         resp = requests.get(url, params=params, timeout=15)
         resp.raise_for_status()
@@ -616,25 +652,32 @@ def compute_component_zscore_frame(api_key):
         raw[key] = s
         as_of[key] = s.index.max() if not s.empty else None
 
-    yoy = {
-        k: (to_monthly_yoy_diff(v) if k in ("credit_spread", "dollar_index")
-            else to_monthly_yoy(v))
-        for k, v in raw.items()
-    }
+    yoy = {}
+    for k, v in raw.items():
+        if k in ("credit_spread", "dollar_index"):
+            yoy[k] = to_monthly_yoy_diff(v)
+        else:
+            yoy[k] = to_monthly_yoy(v)
+
     df_z = pd.DataFrame({k: rolling_zscore_series(v) for k, v in yoy.items()})
     if df_z.empty:
         return df_z, as_of
 
     # Higher spreads / stronger dollar = TIGHTER liquidity -> invert sign.
     for k in ("credit_spread", "dollar_index"):
-        if k in df_z:
+        if k in df_z.columns:
             df_z[k] = -df_z[k]
 
     df_z["global_m2"] = df_z.apply(
-        lambda r: weighted_composite_row(r, GLOBAL_M2_SUBWEIGHTS), axis=1)
-    df_z["cn_m2_standalone"] = df_z.get("cn_m2", np.nan)
+        lambda r: weighted_composite_row(r, GLOBAL_M2_SUBWEIGHTS), axis=1
+    )
+    if "cn_m2" in df_z.columns:
+        df_z["cn_m2_standalone"] = df_z["cn_m2"]
+    else:
+        df_z["cn_m2_standalone"] = np.nan
     df_z["composite_z"] = df_z.apply(
-        lambda r: weighted_composite_row(r, REGIME_WEIGHTS), axis=1)
+        lambda r: weighted_composite_row(r, REGIME_WEIGHTS), axis=1
+    )
     return df_z, as_of
 
 
@@ -646,11 +689,15 @@ def compute_liquidity_regime(api_key):
 
     latest = {}
     for k in FRED_SERIES:
-        col = df_z[k].dropna() if k in df_z.columns else pd.Series(dtype=float)
-        latest[k] = float(col.iloc[-1]) if not col.empty else np.nan
+        if k in df_z.columns:
+            col = df_z[k].dropna()
+            latest[k] = float(col.iloc[-1]) if not col.empty else np.nan
+        else:
+            latest[k] = np.nan
 
     component_now = {
-        "global_m2": weighted_composite_row(pd.Series(latest), GLOBAL_M2_SUBWEIGHTS),
+        "global_m2": weighted_composite_row(
+            pd.Series(latest), GLOBAL_M2_SUBWEIGHTS),
         "fed_bs": latest.get("fed_bs", np.nan),
         "ecb_bs": latest.get("ecb_bs", np.nan),
         "cn_m2_standalone": latest.get("cn_m2", np.nan),
@@ -664,21 +711,31 @@ def compute_liquidity_regime(api_key):
     def status_for(raw_key, value):
         if raw_key in DISCONTINUED_SERIES:
             return "Discontinued"
-        return "No data" if pd.isna(value) else "OK"
+        if pd.isna(value):
+            return "No data"
+        return "OK"
 
     keys = list(REGIME_WEIGHTS.keys())
     table = pd.DataFrame({
         "Component": keys,
-        "Z-Score": [round(component_now[k], 2) if pd.notna(component_now[k]) else None
-                    for k in keys],
+        "Z-Score": [
+            round(component_now[k], 2) if pd.notna(component_now[k]) else None
+            for k in keys
+        ],
         "Weight": [REGIME_WEIGHTS[k] for k in keys],
         "Status": [status_for(raw_lookup.get(k, k), component_now[k]) for k in keys],
         "Latest Data As Of": [as_of.get(raw_lookup.get(k, k)) for k in keys],
     })
-    notes = [DISCONTINUED_SERIES[raw_lookup[k]] for k in keys
-             if raw_lookup.get(k) in DISCONTINUED_SERIES]
-    return (float(composite) if pd.notna(composite) else np.nan,
-            table, as_of, notes)
+    notes = [
+        DISCONTINUED_SERIES[raw_lookup[k]]
+        for k in keys if raw_lookup.get(k) in DISCONTINUED_SERIES
+    ]
+    return (
+        float(composite) if pd.notna(composite) else np.nan,
+        table,
+        as_of,
+        notes,
+    )
 
 
 def classify_regime(z):
@@ -695,9 +752,24 @@ def classify_regime(z):
 # 4. SYMBOL RESOLUTION + CHUNKED PRICE HISTORY
 # =============================================================================
 
+_PRICE_FIELDS = {"Open", "High", "Low", "Close", "Adj Close", "Volume"}
+
+
 def _chunked(seq, n):
     for i in range(0, len(seq), n):
         yield seq[i:i + n]
+
+
+def _normalise_columns(h, chunk):
+    """Force a (ticker, field) MultiIndex regardless of chunk size / yf version."""
+    if isinstance(h.columns, pd.MultiIndex):
+        lvl0 = set(h.columns.get_level_values(0))
+        if (lvl0 & _PRICE_FIELDS) and not (lvl0 & set(chunk)):
+            h = h.swaplevel(axis=1)
+        return h
+    h = h.copy()
+    h.columns = pd.MultiIndex.from_product([[chunk[0]], h.columns])
+    return h
 
 
 def _download(symbols, period, interval, auto_adjust):
@@ -708,21 +780,30 @@ def _download(symbols, period, interval, auto_adjust):
     for chunk in _chunked(list(symbols), DOWNLOAD_CHUNK_SIZE):
         for attempt in range(2):
             try:
-                h = yf.download(chunk, period=period, interval=interval,
-                                group_by="ticker", auto_adjust=auto_adjust,
-                                threads=True, progress=False)
+                h = yf.download(
+                    chunk,
+                    period=period,
+                    interval=interval,
+                    group_by="ticker",
+                    auto_adjust=auto_adjust,
+                    threads=True,
+                    progress=False,
+                )
                 if h is not None and not h.empty:
-                    frames.append(h)
+                    frames.append(_normalise_columns(h, chunk))
                 break
             except Exception as e:
                 logger.warning(f"download chunk failed (attempt {attempt + 1}): {e}")
                 time.sleep(1.0 + attempt)
         time.sleep(DOWNLOAD_PAUSE_SEC)
+
     if not frames:
         return pd.DataFrame()
     try:
-        return pd.concat(frames, axis=1)
-    except Exception:
+        out = pd.concat(frames, axis=1)
+        return out.loc[:, ~out.columns.duplicated()]
+    except Exception as e:
+        logger.warning(f"concat of download chunks failed: {e}")
         return frames[0]
 
 
@@ -739,7 +820,10 @@ def _extract(hist, symbol, cols=None):
             sub = hist
         sub = sub.dropna(how="all")
         if cols:
-            sub = sub[[c for c in cols if c in sub.columns]].dropna()
+            keep = [c for c in cols if c in sub.columns]
+            if not keep:
+                return None
+            sub = sub[keep].dropna()
         return sub if not sub.empty else None
     except Exception:
         return None
@@ -747,10 +831,14 @@ def _extract(hist, symbol, cols=None):
 
 @st.cache_data(ttl=86400, show_spinner=False)
 def resolve_symbols(symbols):
-    """Primary -> first working fallback. Cached daily."""
-    probe = _download(symbols, period="5d", interval="1d", auto_adjust=False)
-    resolved, substitutions, unresolved = {}, [], []
-    missing = []
+    """primary -> first working fallback. Cached daily. Returns 3-tuple."""
+    symbols = list(symbols)
+    if not symbols:
+        return {}, [], []
+
+    probe = _download(symbols, "5d", "1d", False)
+    resolved, substitutions, unresolved, missing = {}, [], [], []
+
     for s in symbols:
         sub = _extract(probe, s, ["Close"])
         if sub is not None and sub["Close"].notna().sum() >= 2:
@@ -760,8 +848,10 @@ def resolve_symbols(symbols):
 
     if missing:
         candidates = list(dict.fromkeys(
-            alt for s in missing for alt in TICKER_FALLBACKS.get(s, [])))
-        alt_hist = _download(candidates, "5d", "1d", False) if candidates else pd.DataFrame()
+            alt for s in missing for alt in TICKER_FALLBACKS.get(s, [])
+        ))
+        alt_hist = _download(candidates, "5d", "1d", False) if candidates \
+            else pd.DataFrame()
         for s in missing:
             hit = None
             for alt in TICKER_FALLBACKS.get(s, []):
@@ -774,19 +864,20 @@ def resolve_symbols(symbols):
                 substitutions.append((s, hit))
             else:
                 unresolved.append(s)
+
     return resolved, substitutions, unresolved
 
 
 @st.cache_data(ttl=86400, show_spinner=False)
 def fetch_monthly_ohlcv_raw(period="5y"):
     resolved, _, _ = resolve_symbols(tuple(ALL_TICKERS))
-    return _download(list(dict.fromkeys(resolved.values())),
-                     period=period, interval="1mo", auto_adjust=True)
+    symbols = list(dict.fromkeys(resolved.values()))
+    return _download(symbols, period, "1mo", True)
 
 
 @st.cache_data(ttl=300, show_spinner=False)
 def fetch_batch_history(symbols):
-    return _download(list(symbols), period="5d", interval="1d", auto_adjust=False)
+    return _download(list(symbols), "5d", "1d", False)
 
 
 # =============================================================================
@@ -800,25 +891,34 @@ THEME_RETURN_LOOKBACK = "5y"
 
 @st.cache_data(ttl=86400, show_spinner=False)
 def fetch_theme_monthly_returns(period=THEME_RETURN_LOOKBACK):
+    """Holding-weighted theme returns; columns labelled by ACTUAL surviving ticker."""
     hist = fetch_monthly_ohlcv_raw(period)
     if hist.empty:
         return pd.DataFrame()
     resolved, _, _ = resolve_symbols(tuple(ALL_TICKERS))
+
     out = {}
     for theme, tickers in TICKER_MAP.items():
         if THEME_KIND[theme] == "cash":
             continue
-        rets = []
+        series = {}
         for t in tickers:
             sub = _extract(hist, resolved.get(t, t), ["Close"])
             if sub is None or len(sub) < 6:
                 continue
-            rets.append(sub["Close"].pct_change().dropna())
-        if rets:
-            w = HOLDING_WEIGHTS[theme]
-            df = pd.concat(rets, axis=1)
-            df.columns = [c for c in tickers if True][:len(df.columns)]
-            out[theme] = df.mean(axis=1)
+            series[t] = sub["Close"].pct_change().dropna()
+        if not series:
+            continue
+
+        df = pd.DataFrame(series)
+        w = pd.Series(
+            {t: HOLDING_WEIGHTS[theme][t] for t in df.columns}, dtype=float
+        )
+        w = w / w.sum()                                   # renormalise over survivors
+        num = df.mul(w, axis=1).sum(axis=1, min_count=1)
+        den = df.notna().mul(w, axis=1).sum(axis=1)       # per-month renormalisation
+        out[theme] = num / den.replace(0, np.nan)
+
     if not out:
         return pd.DataFrame()
     df = pd.DataFrame(out)
@@ -832,8 +932,8 @@ def compute_monthly_theme_liquidity_flow(period=THEME_RETURN_LOOKBACK):
     if hist.empty:
         return pd.DataFrame(), None
     resolved, _, _ = resolve_symbols(tuple(ALL_TICKERS))
-    rows, as_of_month = [], None
 
+    rows, as_of_month = [], None
     for theme, tickers in TICKER_MAP.items():
         if THEME_KIND[theme] == "cash":
             continue
@@ -842,12 +942,14 @@ def compute_monthly_theme_liquidity_flow(period=THEME_RETURN_LOOKBACK):
             sub = _extract(hist, resolved.get(t, t), ["Close", "Volume"])
             if sub is None or len(sub) < 13:
                 continue
+
             last = sub.index[-1]
-            now = (pd.Timestamp.now(tz=last.tz) if last.tz else pd.Timestamp.now())
+            now = pd.Timestamp.now(tz=last.tz) if last.tz else pd.Timestamp.now()
             if last.year == now.year and last.month == now.month:
-                sub = sub.iloc[:-1]          # drop incomplete month
+                sub = sub.iloc[:-1]        # drop the incomplete current month
             if len(sub) < 13:
                 continue
+
             closes, vols = sub["Close"], sub["Volume"]
             if closes.iloc[-2] == 0:
                 continue
@@ -857,20 +959,28 @@ def compute_monthly_theme_liquidity_flow(period=THEME_RETURN_LOOKBACK):
                 continue
             rvol = vols.iloc[-1] / avg_vol
             score = rvol * chg if chg > 0 else rvol * chg * 0.5
-            scores.append({"change": chg, "rvol": rvol, "score": score})
+            scores.append({"ticker": t, "change": chg, "rvol": rvol, "score": score})
             if as_of_month is None:
                 as_of_month = sub.index[-1]
+
         if scores:
-            n = len(scores)
+            wts = np.array(
+                [HOLDING_WEIGHTS[theme][s["ticker"]] for s in scores], dtype=float
+            )
+            wts = wts / wts.sum()
             rows.append({
                 "Theme": theme,
                 "Section": THEME_SECTION[theme],
-                "Monthly Change %": round(sum(s["change"] for s in scores) / n, 2),
-                "Monthly RVOL": round(sum(s["rvol"] for s in scores) / n, 2),
-                "Monthly Liquidity Score": round(sum(s["score"] for s in scores) / n, 2),
-                "Constituents With Data": n,
+                "Monthly Change %": round(float(np.average(
+                    [s["change"] for s in scores], weights=wts)), 2),
+                "Monthly RVOL": round(float(np.average(
+                    [s["rvol"] for s in scores], weights=wts)), 2),
+                "Monthly Liquidity Score": round(float(np.average(
+                    [s["score"] for s in scores], weights=wts)), 2),
+                "Constituents With Data": len(scores),
                 "Constituents Total": len(tickers),
             })
+
     return (pd.DataFrame(rows) if rows else pd.DataFrame()), as_of_month
 
 
@@ -884,7 +994,7 @@ def compute_theme_betas(api_key):
         return {"Theme": theme, "Beta": np.nan, "Correlation": np.nan,
                 "Months of Data": n, "Confidence": conf}
 
-    if df_z.empty or theme_returns.empty or "composite_z" not in df_z:
+    if df_z.empty or theme_returns.empty or "composite_z" not in df_z.columns:
         return pd.DataFrame([blank(t, 0, "No macro data") for t in ALL_THEMES])
 
     z = df_z["composite_z"].dropna()
@@ -892,30 +1002,35 @@ def compute_theme_betas(api_key):
         if theme not in theme_returns.columns:
             rows.append(blank(theme, 0, "No price history"))
             continue
-        comb = pd.concat([z.rename("z"), theme_returns[theme].rename("ret")],
-                         axis=1).dropna()
+        comb = pd.concat(
+            [z.rename("z"), theme_returns[theme].rename("ret")], axis=1
+        ).dropna()
         n = len(comb)
         if n < BETA_MIN_MONTHS:
             rows.append(blank(theme, n, f"Insufficient (<{BETA_MIN_MONTHS}mo)"))
             continue
         try:
-            beta, _ = np.polyfit(comb["z"], comb["ret"], 1)
+            beta, _intercept = np.polyfit(comb["z"], comb["ret"], 1)
             corr = np.corrcoef(comb["z"], comb["ret"])[0, 1]
         except Exception:
             rows.append(blank(theme, n, "Regression failed"))
             continue
         rows.append({
-            "Theme": theme, "Beta": round(float(beta), 4),
-            "Correlation": round(float(corr), 2), "Months of Data": n,
+            "Theme": theme,
+            "Beta": round(float(beta), 4),
+            "Correlation": round(float(corr), 2),
+            "Months of Data": n,
             "Confidence": "OK" if n >= BETA_LIMITED_MONTHS
                           else f"Limited ({BETA_MIN_MONTHS}-{BETA_LIMITED_MONTHS}mo)",
         })
 
     df = pd.DataFrame(rows)
-    avg_abs = df["Beta"].dropna().abs().mean()
+    valid = df["Beta"].dropna().abs()
+    avg_abs = valid.mean() if not valid.empty else np.nan
     df["Relative Beta"] = df["Beta"].apply(
         lambda b: 1.0 if pd.isna(b) or pd.isna(avg_abs) or avg_abs == 0
-        else float(b / avg_abs))
+        else float(b / avg_abs)
+    )
     return df
 
 
@@ -934,33 +1049,45 @@ def theme_regime_multiplier(z, rel_beta, clip=(0.5, 1.6),
 
 def classify_dca_regime(z):
     if z is None or pd.isna(z):
-        return {"regime": "UNKNOWN", "risk_dca_multiplier": 0.75,
-                "hard_money_target": 0.20, "cash_target": 0.15,
-                "description": "Insufficient macro data — conservative default posture."}
+        return {
+            "regime": "UNKNOWN", "risk_dca_multiplier": 0.75,
+            "hard_money_target": 0.20, "cash_target": 0.15,
+            "description": "Insufficient macro data — conservative default posture.",
+        }
     if z < -1.5:
-        return {"regime": "SEVERE_CONTRACTION", "risk_dca_multiplier": 0.00,
-                "hard_money_target": 0.30, "cash_target": 0.30,
-                "description": "Severe contraction — pause growth DCA, build cash "
-                               "and hard money."}
+        return {
+            "regime": "SEVERE_CONTRACTION", "risk_dca_multiplier": 0.00,
+            "hard_money_target": 0.30, "cash_target": 0.30,
+            "description": "Severe contraction — pause growth DCA, build cash and "
+                           "hard money.",
+        }
     if z < -0.5:
-        return {"regime": "CONTRACTION", "risk_dca_multiplier": 0.50,
-                "hard_money_target": 0.25, "cash_target": 0.20,
-                "description": "Liquidity headwind — cut high-beta DCA, keep "
-                               "defensive contributions running."}
+        return {
+            "regime": "CONTRACTION", "risk_dca_multiplier": 0.50,
+            "hard_money_target": 0.25, "cash_target": 0.20,
+            "description": "Liquidity headwind — cut high-beta DCA, keep defensive "
+                           "contributions running.",
+        }
     if z <= 0.5:
-        return {"regime": "NEUTRAL", "risk_dca_multiplier": 1.00,
-                "hard_money_target": HARD_MONEY_BASE, "cash_target": 0.10,
-                "description": "No strong macro signal — run the normal monthly "
-                               "allocation."}
+        return {
+            "regime": "NEUTRAL", "risk_dca_multiplier": 1.00,
+            "hard_money_target": HARD_MONEY_BASE, "cash_target": 0.10,
+            "description": "No strong macro signal — run the normal monthly "
+                           "allocation.",
+        }
     if z <= 1.5:
-        return {"regime": "EXPANSION", "risk_dca_multiplier": 1.15,
-                "hard_money_target": 0.30, "cash_target": 0.07,
-                "description": "Liquidity tailwind — full DCA with a modest tilt "
-                               "toward liquidity-sensitive themes."}
-    return {"regime": "EUPHORIA", "risk_dca_multiplier": 0.75,
-            "hard_money_target": HARD_MONEY_BASE, "cash_target": 0.15,
-            "description": "Liquidity excess — avoid chasing crowded winners, keep "
-                           "building hard money / cash."}
+        return {
+            "regime": "EXPANSION", "risk_dca_multiplier": 1.15,
+            "hard_money_target": 0.30, "cash_target": 0.07,
+            "description": "Liquidity tailwind — full DCA with a modest tilt toward "
+                           "liquidity-sensitive themes.",
+        }
+    return {
+        "regime": "EUPHORIA", "risk_dca_multiplier": 0.75,
+        "hard_money_target": HARD_MONEY_BASE, "cash_target": 0.15,
+        "description": "Liquidity excess — avoid chasing crowded winners, keep "
+                       "building hard money / cash.",
+    }
 
 
 def map_regime_to_v41_macro_mode(regime_name):
@@ -1009,12 +1136,14 @@ def cap_cluster(allocation, cluster_themes, max_cluster=0.30, exempt=None):
     weight = sum(alloc.get(t, 0.0) for t in cluster)
     if weight <= max_cluster or weight <= 1e-12:
         return alloc
+
     scale = max_cluster / weight
     excess = 0.0
     for t in cluster:
         old = alloc.get(t, 0.0)
         alloc[t] = old * scale
         excess += old - alloc[t]
+
     receivers = {k: v for k, v in alloc.items()
                  if k not in cluster_themes and k not in exempt}
     pool = sum(receivers.values())
@@ -1031,31 +1160,50 @@ def cap_cluster(allocation, cluster_themes, max_cluster=0.30, exempt=None):
 
 
 def compute_employee_monthly_dca(
-    monthly_saving, composite_z, betas_df, base_weights,
-    current_portfolio_weights=None, emergency_fund_months=6, job_risk="LOW",
-    max_theme_weight=0.20, max_ai_cluster_weight=0.30, ai_cluster_themes=None,
+    monthly_saving,
+    composite_z,
+    betas_df,
+    base_weights,
+    current_portfolio_weights=None,
+    emergency_fund_months=6,
+    job_risk="LOW",
+    max_theme_weight=0.20,
+    max_ai_cluster_weight=0.30,
+    ai_cluster_themes=None,
 ):
     regime = classify_dca_regime(composite_z)
     ai_cluster_themes = ai_cluster_themes or AI_CLUSTER_OPTIONS[
-        "AI/SEMIS + Robotics (default)"]
+        "AI/SEMIS + Robotics (default)"
+    ]
 
-    emergency_mult = (0.25 if emergency_fund_months < 3
-                      else 0.60 if emergency_fund_months < 6 else 1.00)
+    if emergency_fund_months < 3:
+        emergency_mult = 0.25
+    elif emergency_fund_months < 6:
+        emergency_mult = 0.60
+    else:
+        emergency_mult = 1.00
+
     job_risk = (job_risk or "LOW").upper()
-    job_mult, extra_cash = {"HIGH": (0.50, 0.15),
-                            "MEDIUM": (0.75, 0.07)}.get(job_risk, (1.00, 0.00))
+    if job_risk == "HIGH":
+        job_mult, extra_cash = 0.50, 0.15
+    elif job_risk == "MEDIUM":
+        job_mult, extra_cash = 0.75, 0.07
+    else:
+        job_mult, extra_cash = 1.00, 0.00
 
     beta_lookup = {}
-    if betas_df is not None and not betas_df.empty and "Relative Beta" in betas_df:
+    if betas_df is not None and not betas_df.empty \
+            and "Relative Beta" in betas_df.columns:
         beta_lookup = betas_df.set_index("Theme")["Relative Beta"].to_dict()
 
     raw = {}
-    # --- hard money: floor at regime target, keep internal split from the sheet
+
+    # Hard money: floor at the regime target, preserve the sheet's internal split.
     hm_target = max(HARD_MONEY_BASE, regime["hard_money_target"])
     for t in HARD_MONEY_THEMES:
         raw[t] = hm_target * HARD_MONEY_SPLIT[t]
 
-    # --- risk sleeves
+    # Risk sleeves.
     for theme, bw in base_weights.items():
         if THEME_KIND[theme] != "equity":
             continue
@@ -1063,13 +1211,16 @@ def compute_employee_monthly_dca(
         raw[theme] = (bw * mult * regime["risk_dca_multiplier"]
                       * emergency_mult * job_mult)
 
-    # --- cash
-    raw[CASH_THEME] = max(base_weights.get(CASH_THEME, 0.10),
-                          regime["cash_target"] + extra_cash)
+    # Cash.
+    raw[CASH_THEME] = max(
+        base_weights.get(CASH_THEME, 0.10), regime["cash_target"] + extra_cash
+    )
 
     total = sum(raw.values())
-    target = ({k: v / total for k, v in raw.items()} if total > 1e-12
-              else {k: 0.0 for k in raw})
+    if total > 1e-12:
+        target = {k: v / total for k, v in raw.items()}
+    else:
+        target = {k: 0.0 for k in raw}
 
     target = cap_cluster(target, ai_cluster_themes, max_ai_cluster_weight,
                          CAP_EXEMPT_THEMES)
@@ -1080,60 +1231,82 @@ def compute_employee_monthly_dca(
     if t > 1e-12:
         target = {k: v / t for k, v in target.items()}
 
-    # --- gap-based rebalancing vs. uploaded portfolio
     drift_notes, alloc = [], target
     if current_portfolio_weights:
-        cur_total = sum(v for v in current_portfolio_weights.values() if v and v > 0)
+        cur_total = sum(
+            v for v in current_portfolio_weights.values() if v and v > 0
+        )
         cur = {k: (v / cur_total if cur_total > 0 else 0.0)
                for k, v in current_portfolio_weights.items()}
+
         unknown = [k for k in cur if k not in target]
         if unknown:
-            drift_notes.append(f"Uploaded portfolio has unmapped theme(s), excluded "
-                               f"from drift calc: {unknown}")
+            drift_notes.append(
+                f"Uploaded portfolio has unmapped theme(s), excluded from drift "
+                f"calc: {unknown}"
+            )
+
         gap = {k: max(target[k] - cur.get(k, 0.0), 0.0) for k in target}
         gt = sum(gap.values())
         if gt > 1e-9:
             alloc = {k: v / gt for k, v in gap.items()}
-            drift_notes.append("Contribution weighted toward your most underweight "
-                               "themes vs. target (gap-based rebalancing).")
+            drift_notes.append(
+                "Contribution weighted toward your most underweight themes vs. "
+                "target (gap-based rebalancing)."
+            )
         else:
-            drift_notes.append("Portfolio already at/above target everywhere — "
-                               "using target weights as-is.")
+            drift_notes.append(
+                "Portfolio already at/above target everywhere — using target "
+                "weights as-is."
+            )
 
-        hm_cur = sum(cur.get(t, 0.0) for t in HARD_MONEY_THEMES)
+        hm_cur = sum(cur.get(x, 0.0) for x in HARD_MONEY_THEMES)
         if hm_cur < DCA_DEFAULTS["hard_money_floor"]:
-            drift_notes.append(f"⚠️ Hard money is {hm_cur:.1%}, below your "
-                               f"{DCA_DEFAULTS['hard_money_floor']:.0%} floor.")
-        ai_cur = sum(cur.get(t, 0.0) for t in ai_cluster_themes)
+            drift_notes.append(
+                f"⚠️ Hard money is {hm_cur:.1%}, below your "
+                f"{DCA_DEFAULTS['hard_money_floor']:.0%} floor."
+            )
+        ai_cur = sum(cur.get(x, 0.0) for x in ai_cluster_themes)
         if ai_cur > max_ai_cluster_weight:
-            drift_notes.append(f"⚠️ AI cluster {ai_cur:.1%} exceeds its "
-                               f"{max_ai_cluster_weight:.0%} cap.")
+            drift_notes.append(
+                f"⚠️ AI cluster {ai_cur:.1%} exceeds its "
+                f"{max_ai_cluster_weight:.0%} cap."
+            )
         for k, v in cur.items():
             if k not in CAP_EXEMPT_THEMES and v > max_theme_weight:
-                drift_notes.append(f"⚠️ '{k}' at {v:.1%} exceeds the "
-                                   f"{max_theme_weight:.0%} single-theme cap.")
+                drift_notes.append(
+                    f"⚠️ '{k}' at {v:.1%} exceeds the {max_theme_weight:.0%} "
+                    f"single-theme cap."
+                )
 
     amounts = {k: round(v * monthly_saving, 2) for k, v in alloc.items()}
 
-    # --- expand theme $ into per-ticker orders
     orders = []
     for theme, amt in amounts.items():
         for sym, w in HOLDING_WEIGHTS[theme].items():
             orders.append({
-                "Section": THEME_SECTION[theme], "Theme": theme,
-                "Ticker": sym, "Name": TICKER_NAMES.get(sym, sym),
+                "Section": THEME_SECTION[theme],
+                "Theme": theme,
+                "Ticker": sym,
+                "Name": TICKER_NAMES.get(sym, sym),
                 "Weight in Theme %": round(w * 100, 2),
                 "Order Amount": round(amt * w, 2),
             })
-    if amounts.get(CASH_THEME, 0) > 0:
-        orders.append({"Section": "CASH", "Theme": CASH_THEME, "Ticker": "CASH",
-                       "Name": "Dry powder (no purchase)", "Weight in Theme %": 100.0,
-                       "Order Amount": amounts[CASH_THEME]})
+    if amounts.get(CASH_THEME, 0.0) > 0:
+        orders.append({
+            "Section": "CASH", "Theme": CASH_THEME, "Ticker": "CASH",
+            "Name": "Dry powder (no purchase)", "Weight in Theme %": 100.0,
+            "Order Amount": amounts[CASH_THEME],
+        })
 
     return {
-        "regime": regime, "target_weights": target, "allocation_weights": alloc,
-        "dca_amounts": amounts, "order_sheet": pd.DataFrame(orders),
-        "drift_notes": drift_notes, "ai_cluster_themes": ai_cluster_themes,
+        "regime": regime,
+        "target_weights": target,
+        "allocation_weights": alloc,
+        "dca_amounts": amounts,
+        "order_sheet": pd.DataFrame(orders),
+        "drift_notes": drift_notes,
+        "ai_cluster_themes": ai_cluster_themes,
     }
 
 
@@ -1143,29 +1316,32 @@ def compute_employee_monthly_dca(
 
 @st.cache_data(ttl=300, show_spinner=False)
 def fetch_liquidity_metrics(canonical_tickers):
-    rows, failed = [], []
+    """Returns (df, spy_pct, failed, substitutions)."""
+    canonical_tickers = list(canonical_tickers)
     if not canonical_tickers:
-        return pd.DataFrame(), 0.0, failed, []
+        return pd.DataFrame(), 0.0, [], []
 
-    resolved, substitutions, _ = resolve_symbols(tuple(ALL_TICKERS))
-    symbols = list(dict.fromkeys(resolved.get(t, t) for t in canonical_tickers))
+    resolved, substitutions, _ = resolve_symbols(tuple(canonical_tickers))
+    symbols = list(dict.fromkeys(
+        resolved.get(t, t) for t in canonical_tickers
+    ))
 
     spy_pct = 0.0
     try:
         spy = yf.Ticker("SPY").history(period="5d")
         if len(spy) >= 2:
-            spy_pct = (spy["Close"].iloc[-1] - spy["Close"].iloc[-2]) \
-                      / spy["Close"].iloc[-2] * 100
+            spy_pct = float(
+                (spy["Close"].iloc[-1] - spy["Close"].iloc[-2])
+                / spy["Close"].iloc[-2] * 100
+            )
     except Exception as e:
         logger.warning(f"SPY benchmark fetch failed: {e}")
 
     batch = fetch_batch_history(tuple(symbols))
-    inverse = {}
-    for canon in canonical_tickers:
-        inverse.setdefault(resolved.get(canon, canon), canon)
+    rows, failed = [], []
 
-    for sym in symbols:
-        canon = inverse.get(sym, sym)
+    for canon in canonical_tickers:
+        sym = resolved.get(canon, canon)
         try:
             hist = _extract(batch, sym)
             if hist is None or len(hist) < 2:
@@ -1232,28 +1408,24 @@ def fetch_liquidity_metrics(canonical_tickers):
             })
         except Exception as e:
             failed.append((canon, str(e)))
+
     return pd.DataFrame(rows), float(spy_pct), failed, substitutions
-
-
-def theme_for_ticker(ticker):
-    for theme, tickers in TICKER_MAP.items():
-        if ticker in tickers:
-            return theme
-    return "Other"
 
 
 # =============================================================================
 # 8. UI
 # =============================================================================
 
-st.set_page_config(layout="wide",
-                   page_title="Structural Liquidity Flow Map",
-                   page_icon="⚡")
+st.set_page_config(
+    layout="wide",
+    page_title="Structural Liquidity Flow Map",
+    page_icon="⚡",
+)
 
 st.title("⚡ Structural Liquidity & Sector Flow Engine")
 st.markdown(
-    f"**{len(SECTIONS)} sections · {len(ALL_THEMES)} themes · {len(ALL_TICKERS)} "
-    f"tickers** — rebuilt from `Ticker universe.xlsx`."
+    f"**{len(SECTIONS)} sections · {len(ALL_THEMES)} themes · "
+    f"{len(ALL_TICKERS)} tickers** — rebuilt from `Ticker universe.xlsx`."
 )
 st.caption(
     "⚠️ Price change × relative volume is a **proxy** for institutional activity "
@@ -1261,23 +1433,28 @@ st.caption(
     "Score' as a momentum/volume heuristic, not confirmed institutional flow."
 )
 
-# --------------------------------------------------------------- sidebar
+# ------------------------------------------------------------------ sidebar
 st.sidebar.subheader("💰 Monthly DCA Settings")
-monthly_saving = st.sidebar.number_input("Monthly DCA amount", min_value=0.0,
-                                         value=1000.0, step=100.0)
+monthly_saving = st.sidebar.number_input(
+    "Monthly DCA amount", min_value=0.0, value=1000.0, step=100.0
+)
 emergency_fund_months = st.sidebar.slider(
-    "Emergency fund (months of expenses saved)", 0, 24, 6)
+    "Emergency fund (months of expenses saved)", 0, 24, 6
+)
 job_risk = st.sidebar.selectbox("Job / income risk", ["LOW", "MEDIUM", "HIGH"])
 
 st.sidebar.subheader("🛡️ Risk Caps")
 max_theme_weight = st.sidebar.slider(
     "Max single-theme weight", 0.05, 0.50,
-    DCA_DEFAULTS["max_theme_weight"], 0.01)
-ai_cluster_choice = st.sidebar.selectbox("AI cluster definition",
-                                         list(AI_CLUSTER_OPTIONS.keys()), index=1)
+    DCA_DEFAULTS["max_theme_weight"], 0.01
+)
+ai_cluster_choice = st.sidebar.selectbox(
+    "AI cluster definition", list(AI_CLUSTER_OPTIONS.keys()), index=1
+)
 max_ai_cluster_weight = st.sidebar.slider(
     "Max AI-cluster weight", 0.05, 0.60,
-    DCA_DEFAULTS["max_ai_cluster_weight"], 0.01)
+    DCA_DEFAULTS["max_ai_cluster_weight"], 0.01
+)
 AI_CLUSTER_THEMES = AI_CLUSTER_OPTIONS[ai_cluster_choice]
 st.sidebar.caption(
     f"Cluster base weight: "
@@ -1286,26 +1463,30 @@ st.sidebar.caption(
 )
 
 st.sidebar.subheader("🔑 Data Access")
-_fred_key_secret = None
+_fred_secret = None
 try:
-    _fred_key_secret = st.secrets.get("FRED_API_KEY", None)
+    _fred_secret = st.secrets.get("FRED_API_KEY", None)
 except Exception:
-    pass
+    _fred_secret = None
 fred_key_input = st.sidebar.text_input(
-    "FRED API Key (session only, not stored)", type="password",
-    value="" if not _fred_key_secret else "")
-FRED_KEY = _fred_key_secret or fred_key_input
+    "FRED API Key (session only, not stored)",
+    type="password",
+    value="" if not _fred_secret else "",
+)
+FRED_KEY = _fred_secret or fred_key_input
 
 st.sidebar.subheader("📂 Current Portfolio")
 portfolio_file = st.sidebar.file_uploader(
-    "Optional CSV (columns: Theme, Current Value)", type=["csv"])
+    "Optional CSV (columns: Theme, Current Value)", type=["csv"]
+)
 current_portfolio_weights = None
 if portfolio_file is not None:
     try:
         pf = pd.read_csv(portfolio_file)
         if {"Theme", "Current Value"}.issubset(pf.columns):
             current_portfolio_weights = (
-                pf.groupby("Theme")["Current Value"].sum().to_dict())
+                pf.groupby("Theme")["Current Value"].sum().to_dict()
+            )
         else:
             st.sidebar.error("CSV must have columns: Theme, Current Value")
     except Exception as e:
@@ -1315,12 +1496,12 @@ if st.sidebar.button("🧹 Clear all caches"):
     st.cache_data.clear()
     st.rerun()
 
-# --------------------------------------------------------------- session defaults
+# --------------------------------------------------------- session defaults
 st.session_state.setdefault("composite_z", np.nan)
 st.session_state.setdefault("betas_df", pd.DataFrame())
 st.session_state.setdefault("regime_table", pd.DataFrame())
 
-# --------------------------------------------------------------- config integrity
+# --------------------------------------------------------- config integrity
 with st.expander("🧭 Allocation Map & Config Integrity", expanded=False):
     issues, section_summary = validate_config()
     c1, c2 = st.columns([1, 2])
@@ -1329,53 +1510,50 @@ with st.expander("🧭 Allocation Map & Config Integrity", expanded=False):
         st.metric("Total target", f"{sum(THEME_BASE_WEIGHTS.values()):.2%}")
         st.metric("Hard money (BTC + Gold)", f"{HARD_MONEY_BASE:.1%}")
     with c2:
-        ledger = []
-        for theme in ALL_THEMES:
-            for sym, w in HOLDING_WEIGHTS[theme].items():
-                ledger.append({
-                    "Section": THEME_SECTION[theme], "Theme": theme,
-                    "Ticker": sym, "Name": TICKER_NAMES.get(sym, sym),
-                    "Theme Target %": round(THEME_BASE_WEIGHTS[theme] * 100, 3),
-                    "Weight in Theme %": round(w * 100, 2),
-                    "Portfolio Target %": round(THEME_BASE_WEIGHTS[theme] * w * 100, 3),
-                })
-            if not HOLDING_WEIGHTS[theme]:
-                ledger.append({
-                    "Section": THEME_SECTION[theme], "Theme": theme,
-                    "Ticker": "—", "Name": "No listed security",
-                    "Theme Target %": round(THEME_BASE_WEIGHTS[theme] * 100, 3),
-                    "Weight in Theme %": 100.0,
-                    "Portfolio Target %": round(THEME_BASE_WEIGHTS[theme] * 100, 3),
-                })
-        ledger_df = pd.DataFrame(ledger)
-        st.dataframe(ledger_df, use_container_width=True, hide_index=True, height=320)
+        ledger_df = build_target_ledger()
+        st.dataframe(ledger_df, use_container_width=True,
+                     hide_index=True, height=320)
         st.download_button(
             "⬇️ Download full target allocation ledger (CSV)",
             ledger_df.to_csv(index=False).encode("utf-8"),
-            "target_allocation_ledger.csv", "text/csv")
+            "target_allocation_ledger.csv",
+            "text/csv",
+        )
 
     if issues:
         for i in issues:
             st.error(f"Config issue: {i}")
     else:
-        st.success("✅ Section targets, layer weights and holding weights all reconcile "
-                   "to 100%. No duplicate tickers across themes.")
+        st.success(
+            "✅ Section targets, layer weights and holding weights all reconcile "
+            "to 100%. No duplicate tickers across themes."
+        )
     for note in CONFIG_NOTES:
         st.warning(note)
 
 st.divider()
 
-# --------------------------------------------------------------- adhoc search
+# ------------------------------------------------------------- adhoc search
 st.subheader("🔎 Adhoc Ticker Search")
-st.caption("Any symbol outside the curated grid — identical Price / RVOL / "
-           "Liquidity Score math, computed on demand.")
-adhoc_input = st.text_input("Ticker symbol(s), comma-separated",
-                            placeholder="e.g. AAPL   or   AAPL, MSFT, 9984.T")
+st.caption(
+    "Any symbol outside the curated grid — identical Price / RVOL / Liquidity "
+    "Score math, computed on demand without loading the full universe."
+)
+adhoc_input = st.text_input(
+    "Ticker symbol(s), comma-separated",
+    placeholder="e.g. AAPL   or   AAPL, MSFT, 9984.T",
+)
 if adhoc_input.strip():
-    adhoc = list(dict.fromkeys(t.strip().upper()
-                               for t in adhoc_input.split(",") if t.strip()))
+    adhoc = list(dict.fromkeys(
+        t.strip().upper() for t in adhoc_input.split(",") if t.strip()
+    ))
     with st.spinner(f"Fetching {', '.join(adhoc)}..."):
-        adf, _, afailed, _ = fetch_liquidity_metrics(tuple(adhoc))
+        adf, _, afailed, asubs = fetch_liquidity_metrics(tuple(adhoc))
+
+    if asubs:
+        st.caption("Venue substitutions: " + ", ".join(
+            f"{a} → {b}" for a, b in asubs
+        ))
     if not adf.empty:
         arows = list(adf.iterrows())
         for i in range(0, len(arows), 4):
@@ -1386,16 +1564,21 @@ if adhoc_input.strip():
                     pstr = (f"${row['Price']:,.2f}" if ccy == "USD"
                             else f"{row['Price']:,.2f} {ccy}")
                     st.metric(row["Ticker"], pstr, f"{row['Change %']}%")
-                    st.caption(f"RVOL: {row['RVOL'] if pd.notna(row['RVOL']) else 'N/A'}"
-                               f"  |  Score: "
-                               f"{row['Liquidity Score'] if pd.notna(row['Liquidity Score']) else 'N/A'}")
-                    st.caption(f"α vs SPY: {row['Alpha vs SPY']}% · {row['Volume State']}")
-                    av, cv, cf = (row.get("Avg Volume"), row.get("Current Volume"),
+                    rv = row["RVOL"] if pd.notna(row["RVOL"]) else "N/A"
+                    sc = (row["Liquidity Score"]
+                          if pd.notna(row["Liquidity Score"]) else "N/A")
+                    st.caption(f"RVOL: {rv}  |  Score: {sc}")
+                    st.caption(
+                        f"α vs SPY: {row['Alpha vs SPY']}% · {row['Volume State']}"
+                    )
+                    av, cv, cf = (row.get("Avg Volume"),
+                                  row.get("Current Volume"),
                                   row.get("Volume Confidence"))
                     if pd.notna(av) and pd.notna(cv):
                         flag = "⚠️ " if pd.notna(cf) and cf < 1.0 else ""
-                        st.caption(f"{flag}Vol {int(cv):,} vs {int(av):,} avg · "
-                                   f"conf {cf:.2f}")
+                        st.caption(
+                            f"{flag}Vol {int(cv):,} vs {int(av):,} avg · conf {cf:.2f}"
+                        )
                     th = theme_for_ticker(row["Ticker"])
                     if th != "Other":
                         st.caption(f"📌 Tracked under *{th}*")
@@ -1410,7 +1593,9 @@ st.divider()
 def render_macro_panel(api_key):
     st.subheader("🌍 Macro Liquidity Regime")
     if not api_key:
-        st.warning("Enter your FRED API key in the sidebar to compute the regime score.")
+        st.warning(
+            "Enter your FRED API key in the sidebar to compute the regime score."
+        )
         return
 
     with st.spinner("Pulling macro liquidity data from FRED..."):
@@ -1422,19 +1607,28 @@ def render_macro_panel(api_key):
     g1, g2 = st.columns([1, 2])
     with g1:
         gauge = go.Figure(go.Indicator(
-            mode="gauge+number", value=0 if pd.isna(z) else round(z, 2),
+            mode="gauge+number",
+            value=0 if pd.isna(z) else round(z, 2),
             title={"text": label},
-            gauge={"axis": {"range": [-2, 2]}, "bar": {"color": color},
-                   "steps": [{"range": [-2, -0.5], "color": "#f8d7da"},
-                             {"range": [-0.5, 0.5], "color": "#fff3cd"},
-                             {"range": [0.5, 2], "color": "#d4edda"}]}))
+            gauge={
+                "axis": {"range": [-2, 2]},
+                "bar": {"color": color},
+                "steps": [
+                    {"range": [-2, -0.5], "color": "#f8d7da"},
+                    {"range": [-0.5, 0.5], "color": "#fff3cd"},
+                    {"range": [0.5, 2], "color": "#d4edda"},
+                ],
+            },
+        ))
         gauge.update_layout(height=280, margin=dict(t=40, b=10))
         st.plotly_chart(gauge, use_container_width=True)
     with g2:
         st.dataframe(table, use_container_width=True, hide_index=True)
-        st.caption(f"Each component uses ITS OWN latest reading, z-scored vs. its own "
-                   f"trailing {ZSCORE_WINDOW_MONTHS}-month distribution. Missing "
-                   f"components are excluded and weights re-normalised.")
+        st.caption(
+            f"Each component uses ITS OWN latest reading, z-scored vs. its own "
+            f"trailing {ZSCORE_WINDOW_MONTHS}-month distribution. Missing components "
+            f"are excluded and weights re-normalised."
+        )
         for n in notes:
             st.warning(f"⚠️ {n}")
 
@@ -1443,12 +1637,16 @@ def render_macro_panel(api_key):
     st.session_state["betas_df"] = betas
 
     with st.expander("📈 Per-Theme Liquidity Beta"):
-        st.dataframe(betas.sort_values("Relative Beta", ascending=False),
-                     use_container_width=True, hide_index=True)
-        st.caption(f"Beta = slope of monthly theme return on the composite regime "
-                   f"z-score over the trailing {THEME_RETURN_LOOKBACK}. Themes with "
-                   f"<{BETA_MIN_MONTHS} months fall back to Relative Beta = 1.0. "
-                   f"**Backward-looking only.**")
+        st.dataframe(
+            betas.sort_values("Relative Beta", ascending=False),
+            use_container_width=True, hide_index=True,
+        )
+        st.caption(
+            f"Beta = slope of monthly theme return on the composite regime z-score "
+            f"over the trailing {THEME_RETURN_LOOKBACK}. Themes with fewer than "
+            f"{BETA_MIN_MONTHS} months fall back to Relative Beta = 1.0. "
+            f"**Backward-looking only.**"
+        )
 
     if st.button("↻ Apply this regime to the DCA engine & scanner"):
         st.rerun(scope="app")
@@ -1461,14 +1659,19 @@ betas_df = st.session_state["betas_df"]
 # --------------------------------------------------------------- DCA engine
 st.divider()
 st.subheader("💰 Monthly DCA Decision Engine")
-st.caption("Regime + beta → theme allocation → per-ticker order sheet. "
-           "Every weight/floor/cap is a configurable assumption, not advice.")
+st.caption(
+    "Regime + beta → theme allocation → per-ticker order sheet. Every weight, "
+    "floor and cap is a configurable assumption, not advice."
+)
 
 dca_plan = compute_employee_monthly_dca(
-    monthly_saving=monthly_saving, composite_z=composite_z, betas_df=betas_df,
+    monthly_saving=monthly_saving,
+    composite_z=composite_z,
+    betas_df=betas_df,
     base_weights=THEME_BASE_WEIGHTS,
     current_portfolio_weights=current_portfolio_weights,
-    emergency_fund_months=emergency_fund_months, job_risk=job_risk,
+    emergency_fund_months=emergency_fund_months,
+    job_risk=job_risk,
     max_theme_weight=max_theme_weight,
     max_ai_cluster_weight=max_ai_cluster_weight,
     ai_cluster_themes=AI_CLUSTER_THEMES,
@@ -1476,34 +1679,44 @@ dca_plan = compute_employee_monthly_dca(
 regime_info = dca_plan["regime"]
 st.info(f"**{regime_info['regime']}** — {regime_info['description']}")
 for note in dca_plan["drift_notes"]:
-    (st.warning if note.startswith("⚠️") else st.caption)(note)
+    if note.startswith("⚠️"):
+        st.warning(note)
+    else:
+        st.caption(note)
 
 tab_theme, tab_orders = st.tabs(["📊 Theme Allocation", "🧾 Per-Ticker Order Sheet"])
 with tab_theme:
-    trows = [{
-        "Section": THEME_SECTION[t], "Theme": t,
+    tdf = pd.DataFrame([{
+        "Section": THEME_SECTION[t],
+        "Theme": t,
         "Base Target %": round(THEME_BASE_WEIGHTS[t] * 100, 2),
-        "Regime Target %": round(dca_plan["target_weights"].get(t, 0) * 100, 2),
+        "Regime Target %": round(dca_plan["target_weights"].get(t, 0.0) * 100, 2),
         "This Month %": round(dca_plan["allocation_weights"][t] * 100, 2),
         "Monthly DCA Amount": dca_plan["dca_amounts"][t],
-    } for t in ALL_THEMES]
-    tdf = pd.DataFrame(trows).sort_values("Monthly DCA Amount", ascending=False)
+    } for t in ALL_THEMES]).sort_values("Monthly DCA Amount", ascending=False)
     st.dataframe(tdf, use_container_width=True, hide_index=True)
-    st.caption(f"Total: **${sum(dca_plan['dca_amounts'].values()):,.2f}** of "
-               f"${monthly_saving:,.2f} requested. Hard-money split preserved at "
-               + ", ".join(f"{k}: {v:.1%}" for k, v in HARD_MONEY_SPLIT.items()))
+    st.caption(
+        f"Total: **${sum(dca_plan['dca_amounts'].values()):,.2f}** of "
+        f"${monthly_saving:,.2f} requested. Hard-money split preserved at "
+        + ", ".join(f"{k}: {v:.1%}" for k, v in HARD_MONEY_SPLIT.items())
+    )
 
 with tab_orders:
     osheet = dca_plan["order_sheet"]
     osheet = osheet[osheet["Order Amount"] > 0].sort_values(
-        "Order Amount", ascending=False)
+        "Order Amount", ascending=False
+    )
     st.dataframe(osheet, use_container_width=True, hide_index=True)
-    st.download_button("⬇️ Download this month's order sheet (CSV)",
-                       osheet.to_csv(index=False).encode("utf-8"),
-                       f"order_sheet_{datetime.now(timezone.utc):%Y-%m}.csv",
-                       "text/csv")
-    st.caption("Cold-wallet BTC and physical gold rows are purchase instructions "
-               "for self-custody assets, not exchange-listed orders.")
+    st.download_button(
+        "⬇️ Download this month's order sheet (CSV)",
+        osheet.to_csv(index=False).encode("utf-8"),
+        f"order_sheet_{datetime.now(timezone.utc):%Y-%m}.csv",
+        "text/csv",
+    )
+    st.caption(
+        "Cold-wallet BTC and physical gold rows are purchase instructions for "
+        "self-custody assets, not exchange-listed orders."
+    )
 
 v41_export = {
     "as_of": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -1515,76 +1728,96 @@ v41_export = {
     "suggested_macro_mode_for_valuation": map_regime_to_v41_macro_mode(
         regime_info["regime"]),
     "ai_cluster_definition": ai_cluster_choice,
-    "ai_cluster_weight": round(sum(dca_plan["target_weights"].get(t, 0)
-                                   for t in AI_CLUSTER_THEMES), 4),
-    "hard_money_weight": round(sum(dca_plan["target_weights"].get(t, 0)
-                                   for t in HARD_MONEY_THEMES), 4),
-    "note": ("suggested_macro_multiplier maps onto v4.1 Home.py's 'Macro regime "
-             "multiplier' slider; suggested_macro_mode_for_valuation maps onto the "
-             "'Macro liquidity regime' selectbox. Both are SUGGESTIONS — cross-check "
-             "against v4.1's own Macro Engine."),
+    "ai_cluster_weight": round(
+        sum(dca_plan["target_weights"].get(t, 0.0) for t in AI_CLUSTER_THEMES), 4),
+    "hard_money_weight": round(
+        sum(dca_plan["target_weights"].get(t, 0.0) for t in HARD_MONEY_THEMES), 4),
+    "note": (
+        "suggested_macro_multiplier maps onto v4.1 Home.py's 'Macro regime "
+        "multiplier' slider; suggested_macro_mode_for_valuation maps onto the "
+        "'Macro liquidity regime' selectbox. Both are SUGGESTIONS — cross-check "
+        "against v4.1's own Macro Engine."
+    ),
 }
 st.download_button(
     "⬇️ Export regime for Sovereign Conviction Engine (JSON)",
     json.dumps(v41_export, indent=2),
     f"liquidity_regime_{datetime.now(timezone.utc):%Y-%m}.json",
-    "application/json")
+    "application/json",
+)
 
-# --------------------------------------------------------------- monthly flow
+# -------------------------------------------------------------- monthly flow
 st.divider()
 st.subheader("🗓️ Monthly Sector Liquidity Flow")
-st.caption("DCA-cadence: same RVOL × Price-Change formula, but on the last COMPLETE "
-           "calendar month's bar instead of today's noise.")
+st.caption(
+    "DCA-cadence: same RVOL × Price-Change formula, but on the last COMPLETE "
+    "calendar month's bar instead of today's noise."
+)
 with st.spinner("Computing last complete month's sector flow..."):
     monthly_flow_df, flow_as_of = compute_monthly_theme_liquidity_flow()
 
 if not monthly_flow_df.empty:
-    label = flow_as_of.strftime("%B %Y") if flow_as_of is not None else "unknown month"
-    st.caption(f"Reflects the complete month of **{label}**.")
+    as_of_label = (flow_as_of.strftime("%B %Y")
+                   if flow_as_of is not None else "unknown month")
+    st.caption(f"Reflects the complete month of **{as_of_label}**.")
+
     eq = monthly_flow_df[~monthly_flow_df["Theme"].isin(SPECIAL_THEMES)]
     if not eq.empty:
-        fig = px.bar(eq.sort_values("Monthly Liquidity Score", ascending=False),
-                     x="Theme", y="Monthly Liquidity Score", color="Monthly Change %",
-                     hover_data=["Monthly RVOL", "Constituents With Data",
-                                 "Constituents Total"],
-                     color_continuous_scale="RdYlGn",
-                     title=f"Sector Liquidity Flow — {label}")
+        fig = px.bar(
+            eq.sort_values("Monthly Liquidity Score", ascending=False),
+            x="Theme", y="Monthly Liquidity Score", color="Monthly Change %",
+            hover_data=["Monthly RVOL", "Constituents With Data",
+                        "Constituents Total"],
+            color_continuous_scale="RdYlGn",
+            title=f"Sector Liquidity Flow — {as_of_label}",
+        )
         fig.update_layout(xaxis_tickangle=-40, height=520)
         st.plotly_chart(fig, use_container_width=True)
+
     special = monthly_flow_df[monthly_flow_df["Theme"].isin(SPECIAL_THEMES)]
     if not special.empty:
         st.caption("Hard-money monthly flow (self-relative, not equity-comparable):")
         st.dataframe(special, use_container_width=True, hide_index=True)
+
     with st.expander("Full monthly flow table"):
-        st.dataframe(monthly_flow_df.sort_values("Monthly Liquidity Score",
-                                                 ascending=False),
-                     use_container_width=True, hide_index=True)
+        st.dataframe(
+            monthly_flow_df.sort_values("Monthly Liquidity Score", ascending=False),
+            use_container_width=True, hide_index=True,
+        )
 else:
     st.info("Monthly flow data unavailable this cycle.")
 
-# --------------------------------------------------------------- main scanner
+# ------------------------------------------------------------- main scanner
 st.divider()
 tab_about, tab_scanner = st.tabs(["ℹ️ About Scanner", "📊 Full Ticker Scanner"])
 with tab_about:
-    st.info(f"The full {len(ALL_TICKERS)}-symbol scanner loads on the adjacent tab "
-            f"to keep initial page load fast. Downloads are chunked "
-            f"({DOWNLOAD_CHUNK_SIZE}/batch) to avoid Yahoo throttling. Use the "
-            f"Adhoc Search above for instant single-ticker lookups.")
+    st.info(
+        f"The full {len(ALL_TICKERS)}-symbol scanner loads on the adjacent tab to "
+        f"keep initial page load fast. Downloads are chunked "
+        f"({DOWNLOAD_CHUNK_SIZE}/batch) to avoid Yahoo throttling. Use the Adhoc "
+        f"Search above for instant single-ticker lookups."
+    )
 
 with tab_scanner:
     with st.spinner("Processing data pipelines..."):
         df_metrics, spy_performance, failed, subs = fetch_liquidity_metrics(
-            tuple(ALL_TICKERS))
-    st.caption(f"Data as of {datetime.now(timezone.utc):%Y-%m-%d %H:%M:%S UTC} · "
-               f"cached 5 min")
+            tuple(ALL_TICKERS)
+        )
+    st.caption(
+        f"Data as of {datetime.now(timezone.utc):%Y-%m-%d %H:%M:%S UTC} · cached 5 min"
+    )
     if subs:
         with st.expander(f"🔁 {len(subs)} symbol(s) auto-substituted to a working venue"):
-            st.dataframe(pd.DataFrame(subs, columns=["Sheet Symbol", "Resolved Symbol"]),
-                         use_container_width=True, hide_index=True)
+            st.dataframe(
+                pd.DataFrame(subs, columns=["Sheet Symbol", "Resolved Symbol"]),
+                use_container_width=True, hide_index=True,
+            )
     if failed:
         with st.expander(f"⚠️ {len(failed)} ticker(s) failed / excluded"):
-            st.dataframe(pd.DataFrame(failed, columns=["Ticker", "Reason"]),
-                         use_container_width=True, hide_index=True)
+            st.dataframe(
+                pd.DataFrame(failed, columns=["Ticker", "Reason"]),
+                use_container_width=True, hide_index=True,
+            )
 
     if not df_metrics.empty:
         df_metrics["Theme"] = df_metrics["Ticker"].apply(theme_for_ticker)
@@ -1594,6 +1827,7 @@ with tab_scanner:
 
         k1, k2, k3 = st.columns(3)
         k1.metric("SPY Benchmark Return", f"{spy_performance:.2f}%")
+
         scored = df_main.dropna(subset=["Liquidity Score"])
         if not scored.empty:
             top = scored.sort_values("Liquidity Score", ascending=False).iloc[0]
@@ -1601,102 +1835,128 @@ with tab_scanner:
                       f"{top['Change %']}% Change")
         else:
             k2.metric("Top Liquidity Inflow Target", "N/A")
+
         rv = df_main.dropna(subset=["RVOL"])
         if not rv.empty:
             def _wmean(g):
                 w = g["Volume Confidence"].fillna(0)
-                return np.average(g["RVOL"], weights=w) if w.sum() > 0 else g["RVOL"].mean()
+                return (np.average(g["RVOL"], weights=w)
+                        if w.sum() > 0 else g["RVOL"].mean())
             by_theme = {t: _wmean(g) for t, g in rv.groupby("Theme")}
             k3.metric("Highest Activity Cluster", max(by_theme, key=by_theme.get))
         else:
             k3.metric("Highest Activity Cluster", "N/A")
 
-        # ---- hard money block
         st.subheader("🟡 Hard Money — BTC (Core + Satellites) & Physical Gold")
-        st.caption("BTC-USD trades 24/7; GLD is an ETF proxy for physical bullion. "
-                   "Their RVOL / Liquidity Scores are self-relative only.")
+        st.caption(
+            "BTC-USD trades 24/7; GLD is an ETF proxy for physical bullion. Their "
+            "RVOL / Liquidity Scores are self-relative only."
+        )
         if not df_special.empty:
             cols = st.columns(len(df_special))
             for col, (_, row) in zip(cols, df_special.iterrows()):
                 with col:
                     st.metric(row["Ticker"], f"${row['Price']:,.2f}",
                               f"{row['Change %']}%")
-                    st.caption(f"{row['Name']}")
-                    st.caption(f"RVOL: {row['RVOL'] if pd.notna(row['RVOL']) else 'N/A'}"
-                               f" | Score: "
-                               f"{row['Liquidity Score'] if pd.notna(row['Liquidity Score']) else 'N/A'}")
-            if not betas_df.empty:
-                st.dataframe(betas_df[betas_df["Theme"].isin(SPECIAL_THEMES)],
-                             use_container_width=True, hide_index=True)
+                    st.caption(row["Name"])
+                    rv = row["RVOL"] if pd.notna(row["RVOL"]) else "N/A"
+                    sc = (row["Liquidity Score"]
+                          if pd.notna(row["Liquidity Score"]) else "N/A")
+                    st.caption(f"RVOL: {rv} | Score: {sc}")
+            if not betas_df.empty and "Theme" in betas_df.columns:
+                st.dataframe(
+                    betas_df[betas_df["Theme"].isin(SPECIAL_THEMES)],
+                    use_container_width=True, hide_index=True,
+                )
         else:
             st.info("Hard-money proxy data unavailable this cycle.")
 
         st.divider()
-
-        # ---- pillar chart
         st.subheader("📊 Capital Migration Across Framework Pillars")
-        summary = df_main.groupby("Theme").agg(
-            {"Change %": "mean", "RVOL": "mean", "Liquidity Score": "mean"}
-        ).reset_index()
-        beta_lookup = (betas_df.set_index("Theme")["Relative Beta"].to_dict()
-                       if not betas_df.empty and "Relative Beta" in betas_df else {})
+        summary = df_main.groupby("Theme").agg({
+            "Change %": "mean", "RVOL": "mean", "Liquidity Score": "mean",
+        }).reset_index()
+
+        beta_lookup = (
+            betas_df.set_index("Theme")["Relative Beta"].to_dict()
+            if not betas_df.empty and "Relative Beta" in betas_df.columns else {}
+        )
         if not summary.empty:
             summary["Regime Multiplier"] = summary["Theme"].apply(
-                lambda t: theme_regime_multiplier(composite_z, beta_lookup.get(t, 1.0)))
+                lambda t: theme_regime_multiplier(
+                    composite_z, beta_lookup.get(t, 1.0))
+            )
             summary["Regime-Adjusted Score"] = (
-                summary["Liquidity Score"] * summary["Regime Multiplier"]).round(2)
+                summary["Liquidity Score"] * summary["Regime Multiplier"]
+            ).round(2)
             summary["Regime Multiplier"] = summary["Regime Multiplier"].round(2)
-            fig = px.bar(summary.sort_values("Regime-Adjusted Score", ascending=False),
-                         x="Theme", y="Regime-Adjusted Score", color="Change %",
-                         hover_data=["RVOL", "Liquidity Score", "Regime Multiplier"],
-                         color_continuous_scale="RdYlGn",
-                         title="Pillar Score, Regime-Adjusted by Theme Liquidity Beta")
+
+            fig = px.bar(
+                summary.sort_values("Regime-Adjusted Score", ascending=False),
+                x="Theme", y="Regime-Adjusted Score", color="Change %",
+                hover_data=["RVOL", "Liquidity Score", "Regime Multiplier"],
+                color_continuous_scale="RdYlGn",
+                title="Pillar Score, Regime-Adjusted by Theme Liquidity Beta",
+            )
             fig.update_layout(xaxis_tickangle=-40, height=540)
             st.plotly_chart(fig, use_container_width=True)
 
             sec = summary.copy()
             sec["Section"] = sec["Theme"].map(THEME_SECTION)
             sec_agg = sec.groupby("Section")["Regime-Adjusted Score"].mean().reset_index()
-            fig2 = px.bar(sec_agg.sort_values("Regime-Adjusted Score", ascending=False),
-                          x="Section", y="Regime-Adjusted Score",
-                          color="Regime-Adjusted Score", color_continuous_scale="RdYlGn",
-                          title="Section-Level Rollup")
-            st.plotly_chart(fig2, use_container_width=True)
+            st.plotly_chart(
+                px.bar(
+                    sec_agg.sort_values("Regime-Adjusted Score", ascending=False),
+                    x="Section", y="Regime-Adjusted Score",
+                    color="Regime-Adjusted Score", color_continuous_scale="RdYlGn",
+                    title="Section-Level Rollup",
+                ),
+                use_container_width=True,
+            )
         else:
             st.info("No main-scanner themes returned valid data this cycle.")
 
-        # ---- ledger
         st.subheader("🔍 Individual Ticker Liquidity Ledger")
-        st.caption(f"**Volume Confidence** (0–1) ramps to 1.0 once trailing average "
-                   f"daily volume reaches {MIN_RELIABLE_VOLUME:,} shares.")
+        st.caption(
+            f"**Volume Confidence** (0–1) ramps to 1.0 once trailing average daily "
+            f"volume reaches {MIN_RELIABLE_VOLUME:,} shares."
+        )
         view = st.radio("Filter by", ["Section", "Theme"], horizontal=True)
         if view == "Section":
-            sel = st.selectbox("Section", ["All Sections"] + list(SECTION_TARGETS.keys()))
-            display = df_metrics if sel == "All Sections" else \
-                df_metrics[df_metrics["Section"] == sel]
+            sel = st.selectbox(
+                "Section", ["All Sections"] + list(SECTION_TARGETS.keys())
+            )
+            display = (df_metrics if sel == "All Sections"
+                       else df_metrics[df_metrics["Section"] == sel])
         else:
             sel = st.selectbox("Theme", ["All Themes"] + ALL_THEMES)
-            display = df_metrics if sel == "All Themes" else \
-                df_metrics[df_metrics["Theme"] == sel]
+            display = (df_metrics if sel == "All Themes"
+                       else df_metrics[df_metrics["Theme"] == sel])
 
-        display = display.sort_values("Liquidity Score", ascending=False,
-                                      na_position="last")
+        display = display.sort_values(
+            "Liquidity Score", ascending=False, na_position="last"
+        )
         if not display.empty:
             try:
                 st.dataframe(
                     display.style
                     .background_gradient(subset=["Change %", "Liquidity Score"],
                                          cmap="RdYlGn")
-                    .background_gradient(subset=["Volume Confidence"], cmap="RdYlGn",
-                                         vmin=0, vmax=1),
-                    use_container_width=True, hide_index=True, height=560)
+                    .background_gradient(subset=["Volume Confidence"],
+                                         cmap="RdYlGn", vmin=0, vmax=1),
+                    use_container_width=True, hide_index=True, height=560,
+                )
             except Exception:
                 st.dataframe(display, use_container_width=True, hide_index=True)
-            st.download_button("⬇️ Export current view (CSV)",
-                               display.to_csv(index=False).encode("utf-8"),
-                               "liquidity_ledger.csv", "text/csv")
+            st.download_button(
+                "⬇️ Export current view (CSV)",
+                display.to_csv(index=False).encode("utf-8"),
+                "liquidity_ledger.csv", "text/csv",
+            )
         else:
             st.info("No tickers in this selection returned valid data this cycle.")
     else:
-        st.error("Data pipeline returned no results. Yahoo Finance may be rate-limiting "
-                 "this IP. Check the failed-tickers panel, clear caches, or retry.")
+        st.error(
+            "Data pipeline returned no results. Yahoo Finance may be rate-limiting "
+            "this IP. Check the failed-tickers panel, clear caches, or retry."
+        )
